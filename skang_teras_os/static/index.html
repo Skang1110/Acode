@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SKANG TERAS OS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      body {
+        background: #0f0f0f;
+        color: #fff;
+        font-family: monospace;
+      }
+      .card {
+        background: #1a1a1a;
+        border: 1px solid #333;
+        border-radius: 16px;
+        padding: 16px;
+      }
+      .oren {
+        color: #ff7a00;
+      }
+      .btn {
+        background: #ff7a00;
+        color: #000;
+        font-weight: bold;
+        padding: 8px 12px;
+        border-radius: 10px;
+      }
+      input,
+      select {
+        background: #222;
+        border: 1px solid #444;
+        padding: 8px;
+        border-radius: 10px;
+        width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="max-w-[700px] mx-auto p-4">
+      <h1 class="text-2xl font-bold">
+        SKANG <span class="oren">TERAS OS</span>
+      </h1>
+      <p id="now" class="text-zinc-400 text-sm">Loading jam...</p>
+      <div class="card mt-3">
+        <p class="text-zinc-400 text-xs">QUOTE TERAS</p>
+        <p id="quote" class="text-lg mt-1">...</p>
+        <button class="btn mt-3" onclick="loadQuote()">
+          KASIH PENCERAHAN BRE 🔥
+        </button>
+      </div>
+
+      <div class="card mt-3">
+        <p class="font-bold">📅 KALENDER</p>
+        <input
+          type="date"
+          id="datePick"
+          value="2026-12-07"
+          onchange="loadAll()"
+        />
+        <p class="text-xs text-zinc-400 mt-1">
+          Pencet tanggal = Tugas + Dompet tanggal itu ke-filter
+        </p>
+        <div id="calInfo" class="mt-2 text-sm text-orange-300"></div>
+      </div>
+
+      <div class="card mt-3">
+        <p class="font-bold">✅ TUGAS HARIAN - CRUD</p>
+        <div class="flex gap-2 mt-2">
+          <input
+            id="taskTitle"
+            placeholder="Tugas baru... cth: Sortir paket"
+          /><button class="btn" onclick="addTask()">+</button>
+        </div>
+        <div id="taskList" class="mt-3 space-y-2"></div>
+      </div>
+
+      <div class="card mt-3">
+        <p class="font-bold">💰 MY DOMPET</p>
+        <p class="text-2xl font-bold mt-1">
+          Saldo: <span id="saldo" class="oren">Rp 0</span>
+        </p>
+        <p class="text-xs text-zinc-400">
+          Masuk: <span id="tMasuk">0</span> | Keluar:
+          <span id="tKeluar">0</span>
+        </p>
+        <div class="grid grid-cols-2 gap-2 mt-3">
+          <select id="wKind">
+            <option value="masuk">+ Masuk</option>
+            <option value="keluar">- Keluar</option></select
+          ><select id="wCat"></select>
+        </div>
+        <input
+          id="wAmount"
+          type="number"
+          placeholder="Jumlah Rp, cth: 50000"
+          class="mt-2"
+        /><input
+          id="wNote"
+          placeholder="Catatan: Gaji Sortir"
+          class="mt-2"
+        /><button class="btn w-full mt-2" onclick="addWallet()">
+          SIMPAN KE DOMPET
+        </button>
+        <div id="walletList" class="mt-3 space-y-2"></div>
+      </div>
+
+      <div class="card mt-3">
+        <p class="font-bold">⚙️ SETTING DOMPET - CRUD KATEGORI</p>
+        <div class="flex gap-2 mt-2">
+          <input
+            id="catName"
+            placeholder="Kategori baru: Rokok, Gitar..."
+          /><button class="btn" onclick="addCat()">+</button>
+        </div>
+        <div id="catList" class="mt-2 text-sm"></div>
+        <p class="font-bold mt-4">🎯 TARGET HARIAN - CRUD</p>
+        <div class="flex gap-2 mt-2">
+          <input id="tLabel" placeholder="Label target" /><input
+            id="tAmount"
+            type="number"
+            placeholder="50000"
+          /><button class="btn" onclick="addTarget()">+</button>
+        </div>
+        <div id="targetList" class="mt-2 text-sm"></div>
+      </div>
+
+      <div class="card mt-3 !border-orange-500">
+        <p class="font-bold">📊 RIWAYAT MINGGUAN</p>
+        <div id="weekly" class="mt-2 text-sm">Loading...</div>
+      </div>
+      <div class="card mt-3">
+        <p class="font-bold">⚙️ SETTING GAYA LU</p>
+        <select id="mode" onchange="setMode(this.value)" class="mt-2">
+          <option value="oren">Mode Oren Gacor</option>
+          <option value="teras">Mode Teras Tenang</option></select
+        ><select id="qmode" class="mt-2">
+          <option>Mode Quote Keras</option>
+          <option>Mode Quote Adem</option></select
+        ><input value="SKANG" class="mt-2" />
+      </div>
+      <p class="text-center text-xs text-zinc-600 mt-4">
+        SKANG TERAS OS v1.0 - Tenang Tapi Gacor
+      </p>
+    </div>
+    <script>
+      let selDate = document.getElementById("datePick").value;
+      async function loadQuote() {
+        let r = await fetch("/api/quote");
+        let j = await r.json();
+        document.getElementById("quote").innerText = '"' + j.quote + '"';
+      }
+      async function loadAll() {
+        selDate = document.getElementById("datePick").value;
+        let t = await (await fetch("/api/tasks")).json();
+        let w = await (await fetch("/api/wallet")).json();
+        let c = await (await fetch("/api/categories")).json();
+        let tg = await (await fetch("/api/targets")).json();
+        let wk = await (await fetch("/api/weekly")).json();
+        document.getElementById("calInfo").innerText =
+          "Tanggal dipilih: " +
+          selDate +
+          " | Tugas: " +
+          t.filter((x) => x.date == selDate).length +
+          " | Transaksi dompet: " +
+          w.filter((x) => x.date == selDate).length;
+        document.getElementById("taskList").innerHTML =
+          t
+            .filter((x) => x.date == selDate)
+            .map(
+              (x) =>
+                `<div class="flex justify-between bg-zinc-800 p-2 rounded"><span class="${x.done ? "line-through text-zinc-500" : ""}">${x.done ? "✅" : "⬜"} ${x.title} <span class="text-xs text-zinc-400">${x.time}</span></span><span><button onclick="toggleTask('${x.id}')">✔️</button> <button onclick="delTask('${x.id}')">🗑️</button></span></div>`,
+            )
+            .join("") ||
+          '<p class="text-zinc-500 text-sm">Belum ada tugas bre, gas tambah!</p>';
+        let masuk = w.reduce(
+            (a, x) => a + (x.kind == "masuk" ? x.amount : 0),
+            0,
+          ),
+          keluar = w.reduce(
+            (a, x) => a + (x.kind == "keluar" ? x.amount : 0),
+            0,
+          );
+        document.getElementById("saldo").innerText =
+          "Rp " + (masuk - keluar).toLocaleString("id-ID");
+        document.getElementById("tMasuk").innerText =
+          "Rp " + masuk.toLocaleString("id-ID");
+        document.getElementById("tKeluar").innerText =
+          "Rp " + keluar.toLocaleString("id-ID");
+        document.getElementById("walletList").innerHTML =
+          w
+            .filter((x) => x.date == selDate)
+            .map(
+              (x) =>
+                `<div class="flex justify-between bg-zinc-800 p-2 rounded"><span>${x.kind == "masuk" ? "🟢 +" : "🔴 -"} Rp ${x.amount.toLocaleString("id-ID")} - ${x.category} | ${x.note}</span><button onclick="delWallet('${x.id}')">🗑️</button></div>`,
+            )
+            .join("") ||
+          '<p class="text-zinc-500 text-sm">Dompet tanggal ini masih kosong bre.</p>';
+        document.getElementById("wCat").innerHTML = c
+          .map((x) => `<option value="${x.name}">${x.icon} ${x.name}</option>`)
+          .join("");
+        document.getElementById("catList").innerHTML = c
+          .map(
+            (x) =>
+              `<div class="flex justify-between bg-zinc-800 p-2 rounded mt-1"><span>${x.icon} ${x.name}</span><button onclick="delCat('${x.id}')">🗑️</button></div>`,
+          )
+          .join("");
+        document.getElementById("targetList").innerHTML = tg
+          .map(
+            (x) =>
+              `<div class="flex justify-between bg-zinc-800 p-2 rounded mt-1"><span>🎯 ${x.label} : Rp ${x.amount.toLocaleString("id-ID")}</span><button onclick="delTarget('${x.id}')">🗑️</button></div>`,
+          )
+          .join("");
+        document.getElementById("weekly").innerHTML =
+          `Tugas Beres: <b>${wk.tasks_done}</b><br>Masuk: <b>Rp ${wk.masuk.toLocaleString("id-ID")}</b><br>Keluar: <b>Rp ${wk.keluar.toLocaleString("id-ID")}</b><br>Sisa: <b class="text-orange-400">Rp ${wk.sisa.toLocaleString("id-ID")}</b><br><br><i>Lumayan bre, minggu depan gas lagi!</i>`;
+      }
+      async function addTask() {
+        let v = document.getElementById("taskTitle").value;
+        if (!v) return;
+        await fetch("/api/tasks", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            id: "",
+            date: selDate,
+            title: v,
+            done: false,
+            time: "",
+          }),
+        });
+        document.getElementById("taskTitle").value = "";
+        loadAll();
+      }
+      async function toggleTask(id) {
+        await fetch("/api/tasks/" + id + "/toggle", { method: "POST" });
+        loadAll();
+      }
+      async function delTask(id) {
+        await fetch("/api/tasks/" + id, { method: "DELETE" });
+        loadAll();
+      }
+      async function addWallet() {
+        let k = document.getElementById("wKind").value,
+          cat = document.getElementById("wCat").value,
+          amt = parseInt(document.getElementById("wAmount").value || 0),
+          note = document.getElementById("wNote").value;
+        await fetch("/api/wallet", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            id: "",
+            date: selDate,
+            kind: k,
+            amount: amt,
+            category: cat,
+            note: note,
+          }),
+        });
+        loadAll();
+      }
+      async function delWallet(id) {
+        await fetch("/api/wallet/" + id, { method: "DELETE" });
+        loadAll();
+      }
+      async function addCat() {
+        let n = document.getElementById("catName").value;
+        if (!n) return;
+        await fetch("/api/categories", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: "", name: n, icon: "💼" }),
+        });
+        loadAll();
+      }
+      async function delCat(id) {
+        await fetch("/api/categories/" + id, { method: "DELETE" });
+        loadAll();
+      }
+      async function addTarget() {
+        let l = document.getElementById("tLabel").value,
+          a = parseInt(document.getElementById("tAmount").value || 0);
+        await fetch("/api/targets", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: "", label: l, amount: a }),
+        });
+        loadAll();
+      }
+      async function delTarget(id) {
+        await fetch("/api/targets/" + id, { method: "DELETE" });
+        loadAll();
+      }
+      function setMode(v) {
+        document.body.style.background = v == "teras" ? "#000" : "#0f0f0f";
+      }
+      setInterval(async () => {
+        let r = await fetch("/api/now");
+        let j = await r.json();
+        document.getElementById("now").innerText = j.now + " WIB | " + j.date;
+      }, 1000);
+      loadQuote();
+      loadAll();
+    </script>
+  </body>
+</html>
